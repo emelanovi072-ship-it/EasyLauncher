@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="Launcher.EditAppDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Приложение"
+    PrimaryButtonText="Сохранить"
+    CloseButtonText="Отмена"
+    DefaultButton="Primary"
+    PrimaryButtonClick="OnPrimary">
+    <StackPanel Spacing="10" MinWidth="420">
+        <TextBox x:Name="NameBox" Header="Имя" />
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="PathBox" Header="Файл" />
+            <Button
+                Grid.Column="1"
+                Margin="0,28,0,0"
+                Click="BrowseFile_Click"
+                Content="Обзор" />
+        </Grid>
+        <TextBox x:Name="ArgsBox" Header="Аргументы" PlaceholderText="Необязательно" />
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="DirBox" Header="Рабочая папка" PlaceholderText="Папка файла" />
+            <Button
+                Grid.Column="1"
+                Margin="0,28,0,0"
+                Click="BrowseDir_Click"
+                Content="Обзор" />
+        </Grid>
+        <CheckBox x:Name="AdminBox" Content="Запускать от имени администратора" IsChecked="True" />
+        <TextBlock
+            x:Name="ErrorText"
+            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
+    </StackPanel>
+</ContentDialog>

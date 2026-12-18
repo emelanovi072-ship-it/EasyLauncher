@@ -1,0 +1,110 @@
+using Microsoft.UI.Xaml;
+
+namespace Launcher;
+
+public partial class App : Application
+{
+    static Mutex? _mutex;
+    static EventWaitHandle? _showEvent;
+    static int _showPending;
+
+    public static AppConfig Config { get; private set; } = new();
+    public static MainWindow? Window { get; private set; }
+    public static TrayHost? Tray { get; private set; }
+    public static nint Hwnd { get; private set; }
+
+    public App()
+    {
+        InitializeComponent();
+    }
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+#if DEBUG
+        Launch.SelfCheck();
+#endif
+        if (!AcquireInstance())
+            return;
+
+        Config = Store.Load();
+        foreach (var app in Config.Apps)
+        {
+            app.RefreshIcon();
+            Watch(app);
+        }
+
+        var window = new MainWindow();
+        Window = window;
+        Hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
+        Tray = new TrayHost();
+        Tray.Rebuild(Config.Apps);
+
+        if (Interlocked.Exchange(ref _showPending, 0) == 1 || !TrayStart())
+            window.ShowFromTray();
+    }
+
+    public static void Watch(PinnedApp app) =>
+        app.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PinnedApp.RunAsAdmin))
+                Store.Save(Config);
+        };
+
+    public static void Persist()
+    {
+        Store.Save(Config);
+        var queue = Window?.DispatcherQueue;
+        if (queue == null)
+            Tray?.Rebuild(Config.Apps);
+        else
+            queue.TryEnqueue(() => Tray?.Rebuild(Config.Apps));
+    }
+
+    static bool TrayStart() =>
+        Environment.GetCommandLineArgs().Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase));
+
+    static bool AcquireInstance()
+    {
+        _mutex = new Mutex(true, @"Local\Launcher.SingleInstance", out var created);
+        if (!created)
+        {
+            SignalShow();
+            Environment.Exit(0);
+            return false;
+        }
+
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Launcher.ShowWindow");
+        var thread = new Thread(() =>
+        {
+            while (_showEvent.WaitOne())
+            {
+                var window = Window;
+                if (window == null)
+                    Interlocked.Exchange(ref _showPending, 1);
+                else
+                    window.DispatcherQueue.TryEnqueue(window.ShowFromTray);
+            }
+        })
+        { IsBackground = true, Name = "Launcher.Show" };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return true;
+    }
+
+    static void SignalShow()
+    {
+        for (var i = 0; i < 25; i++)
+        {
+            try
+            {
+                using var ev = EventWaitHandle.OpenExisting(@"Local\Launcher.ShowWindow");
+                ev.Set();
+                return;
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+                Thread.Sleep(40);
+            }
+        }
+    }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Launcher.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Padding="24" Spacing="12" MaxWidth="720" HorizontalAlignment="Left">
+        <TextBlock Style="{ThemeResource TitleTextBlockStyle}" Text="Настройки" />
+        <ToggleSwitch
+            x:Name="Autostart"
+            Header="Запускать вместе с Windows от имени администратора"
+            Toggled="Autostart_Toggled" />
+        <TextBlock
+            Opacity="0.7"
+            Text="При входе в систему лаунчер стартует без запроса UAC. Обычный запуск exe по-прежнему показывает запрос, потому что приложению нужны права администратора."
+            TextWrapping="Wrap" />
+        <TextBlock
+            x:Name="ErrorText"
+            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
+    </StackPanel>
+</Page>
