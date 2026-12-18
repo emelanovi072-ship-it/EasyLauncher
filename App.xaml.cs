@@ -16,6 +16,11 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        UnhandledException += (_, e) =>
+        {
+            LogCrash(e.Exception);
+            e.Handled = true;
+        };
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -38,9 +43,30 @@ public partial class App : Application
         Hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
         Tray = new TrayHost();
         Tray.Rebuild(Config.Apps);
+        try
+        {
+            StartupTask.RetargetThisExe();
+        }
+        catch (Exception ex)
+        {
+            LogCrash(ex);
+        }
 
         if (Interlocked.Exchange(ref _showPending, 0) == 1 || !TrayStart())
             window.ShowFromTray();
+    }
+
+    static void LogCrash(Exception ex)
+    {
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Launcher");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "crash.log"), DateTime.Now.ToString("s") + Environment.NewLine + ex + Environment.NewLine);
+        }
+        catch (IOException)
+        {
+        }
     }
 
     public static void Watch(PinnedApp app) =>

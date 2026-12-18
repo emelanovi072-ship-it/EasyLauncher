@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 
@@ -45,6 +46,23 @@ public static class StartupTask
         action.Path = exe;
         action.Arguments = "--tray";
         folder.RegisterTaskDefinition(Name, def, 6, Type.Missing, Type.Missing, 3, Type.Missing);
+    }
+
+    public static void RetargetThisExe()
+    {
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(exe) || !IsEnabled())
+            return;
+
+        var command = "\"" + exe + "\" --tray";
+        using var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = "schtasks.exe",
+            Arguments = "/Change /TN \"" + Name + "\" /TR \"" + command.Replace("\"", "\\\"") + "\"",
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        });
+        process?.WaitForExit(8000);
     }
 
     public static void Disable()
