@@ -60,7 +60,7 @@ public partial class App : Application
     {
         try
         {
-            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Launcher");
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EasyLauncher");
             Directory.CreateDirectory(dir);
             File.AppendAllText(Path.Combine(dir, "crash.log"), DateTime.Now.ToString("s") + Environment.NewLine + ex + Environment.NewLine);
         }
@@ -91,7 +91,7 @@ public partial class App : Application
 
     static bool AcquireInstance()
     {
-        _mutex = new Mutex(true, @"Local\Launcher.SingleInstance", out var created);
+        _mutex = new Mutex(true, @"Local\EasyLauncher.SingleInstance", out var created);
         if (!created)
         {
             SignalShow();
@@ -99,7 +99,7 @@ public partial class App : Application
             return false;
         }
 
-        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\Launcher.ShowWindow");
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\EasyLauncher.ShowWindow");
         var thread = new Thread(() =>
         {
             while (_showEvent.WaitOne())
@@ -111,7 +111,7 @@ public partial class App : Application
                     window.DispatcherQueue.TryEnqueue(window.ShowFromTray);
             }
         })
-        { IsBackground = true, Name = "Launcher.Show" };
+        { IsBackground = true, Name = "EasyLauncher.Show" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         return true;
@@ -123,7 +123,7 @@ public partial class App : Application
         {
             try
             {
-                using var ev = EventWaitHandle.OpenExisting(@"Local\Launcher.ShowWindow");
+                using var ev = EventWaitHandle.OpenExisting(@"Local\EasyLauncher.ShowWindow");
                 ev.Set();
                 return;
             }

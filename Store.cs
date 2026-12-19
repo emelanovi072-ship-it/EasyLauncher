@@ -84,6 +84,11 @@ public static class Store
 
     public static string FilePath => System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "EasyLauncher",
+        "config.json");
+
+    static string LegacyPath => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "Launcher",
         "config.json");
 
@@ -91,9 +96,13 @@ public static class Store
     {
         try
         {
-            if (!File.Exists(FilePath))
+            var path = File.Exists(FilePath) ? FilePath : LegacyPath;
+            if (!File.Exists(path))
                 return new AppConfig();
-            return JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(FilePath), Json) ?? new AppConfig();
+            var config = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(path), Json) ?? new AppConfig();
+            if (path == LegacyPath)
+                Save(config);
+            return config;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {

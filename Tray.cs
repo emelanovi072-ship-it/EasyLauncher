@@ -38,7 +38,7 @@ public sealed class TrayHost : IDisposable
     {
         EnsureWindow();
         _current = this;
-        _main = Add(Icons.TrayIcon(Environment.ProcessPath), "Лаунчер");
+        _main = Add(Icons.TrayIcon(Environment.ProcessPath), "EasyLauncher");
     }
 
     public void Rebuild(IReadOnlyList<PinnedApp> apps)
@@ -164,7 +164,7 @@ public sealed class TrayHost : IDisposable
         }
         catch (Exception ex)
         {
-            _current?.Notify("Лаунчер", ex.Message);
+            _current?.Notify("EasyLauncher", ex.Message);
         }
         return DefWindowProc(hwnd, msg, wParam, lParam);
     }

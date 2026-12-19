@@ -6,14 +6,17 @@ namespace Launcher;
 
 public static class StartupTask
 {
-    public const string Name = "Launcher";
+    public const string Name = "EasyLauncher";
+    const string LegacyName = "Launcher";
 
-    public static bool IsEnabled()
+    public static bool IsEnabled() => TaskEnabled(Name) || TaskEnabled(LegacyName);
+
+    static bool TaskEnabled(string name)
     {
         try
         {
             dynamic folder = Connect().GetFolder(@"\");
-            dynamic task = folder.GetTask(Name);
+            dynamic task = folder.GetTask(name);
             return (bool)task.Enabled;
         }
         catch (Exception ex) when (ex is COMException or FileNotFoundException or InvalidOperationException)
@@ -24,12 +27,12 @@ public static class StartupTask
 
     public static void Enable()
     {
-        var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Не удалось определить путь к лаунчеру.");
+        var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Не удалось определить путь к EasyLauncher.");
         var user = WindowsIdentity.GetCurrent().Name;
         dynamic service = Connect();
         dynamic folder = service.GetFolder(@"\");
         dynamic def = service.NewTask(0);
-        def.RegistrationInfo.Description = "Лаунчер в трее";
+        def.RegistrationInfo.Description = "EasyLauncher в трее";
         def.Principal.RunLevel = 1;
         def.Principal.LogonType = 3;
         def.Principal.UserId = user;
@@ -46,31 +49,28 @@ public static class StartupTask
         action.Path = exe;
         action.Arguments = "--tray";
         folder.RegisterTaskDefinition(Name, def, 6, Type.Missing, Type.Missing, 3, Type.Missing);
+        DeleteTask(LegacyName);
     }
 
     public static void RetargetThisExe()
     {
-        var exe = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(exe) || !IsEnabled())
+        if (!IsEnabled())
             return;
-
-        var command = "\"" + exe + "\" --tray";
-        using var process = Process.Start(new ProcessStartInfo
-        {
-            FileName = "schtasks.exe",
-            Arguments = "/Change /TN \"" + Name + "\" /TR \"" + command.Replace("\"", "\\\"") + "\"",
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        });
-        process?.WaitForExit(8000);
+        Enable();
     }
 
     public static void Disable()
     {
+        DeleteTask(Name);
+        DeleteTask(LegacyName);
+    }
+
+    static void DeleteTask(string name)
+    {
         try
         {
             dynamic folder = Connect().GetFolder(@"\");
-            folder.DeleteTask(Name, 0);
+            folder.DeleteTask(name, 0);
         }
         catch (Exception ex) when (ex is COMException or FileNotFoundException)
         {
