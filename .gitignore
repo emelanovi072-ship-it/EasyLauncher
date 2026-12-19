@@ -3,5 +3,6 @@ obj/
 .vs/
 .tools/
 publish/
+/EasyLauncher/
 *.user
 *.suo
